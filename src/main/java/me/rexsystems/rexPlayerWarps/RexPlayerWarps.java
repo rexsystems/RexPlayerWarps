@@ -15,6 +15,8 @@ import me.rexsystems.rexPlayerWarps.papi.WarpPlaceholders;
 import me.rexsystems.rexPlayerWarps.service.TeleportManager;
 import me.rexsystems.rexPlayerWarps.service.Texts;
 import me.rexsystems.rexPlayerWarps.service.WarpActions;
+import me.rexsystems.rexPlayerWarps.service.WarpAdmin;
+import me.rexsystems.rexPlayerWarps.service.WarpPromotions;
 import me.rexsystems.rexPlayerWarps.service.WarpCache;
 import me.rexsystems.rexPlayerWarps.storage.SqlWarpStorage;
 import me.rexsystems.rexPlayerWarps.storage.StoredSnapshot;
@@ -22,6 +24,7 @@ import me.rexsystems.rexPlayerWarps.util.PapiBridge;
 import me.rexsystems.rexPlayerWarps.util.SchedulerUtils;
 import org.bukkit.command.PluginCommand;
 import org.bstats.bukkit.Metrics;
+import org.bstats.charts.SimplePie;
 import org.bukkit.plugin.java.JavaPlugin;
 
 import java.io.File;
@@ -40,6 +43,8 @@ public final class RexPlayerWarps extends JavaPlugin {
     private TeleportManager teleports;
     private WarpActions actions;
     private MenuService menus;
+    private WarpPromotions promotions;
+    private WarpAdmin admin;
     private WarpPlaceholders placeholders;
 
     @Override
@@ -61,6 +66,8 @@ public final class RexPlayerWarps extends JavaPlugin {
         teleports = new TeleportManager(this);
         actions = new WarpActions(this);
         menus = new MenuService(this);
+        promotions = new WarpPromotions(this);
+        admin = new WarpAdmin(this);
 
         PluginCommand command = getCommand("rexplayerwarps");
         if (command != null) {
@@ -87,7 +94,11 @@ public final class RexPlayerWarps extends JavaPlugin {
                 getLogger().log(Level.SEVERE, "Storage failed", failure);
             }
         });
-        new Metrics(this, BSTATS_PLUGIN_ID);
+        Metrics metrics = new Metrics(this, BSTATS_PLUGIN_ID);
+        metrics.addCustomChart(new SimplePie("storage_type", () -> settings.storageType()));
+        metrics.addCustomChart(new SimplePie("economy_mode", () -> settings.commandEconomy() ? "command"
+                : economy.available() ? "vault" : "none"));
+        metrics.addCustomChart(new SimplePie("promotions", () -> settings.promotionsEnabled() ? "enabled" : "disabled"));
         getLogger().info("Enabled.");
     }
 
@@ -160,5 +171,13 @@ public final class RexPlayerWarps extends JavaPlugin {
 
     public MenuService menus() {
         return menus;
+    }
+
+    public WarpPromotions promotions() {
+        return promotions;
+    }
+
+    public WarpAdmin admin() {
+        return admin;
     }
 }

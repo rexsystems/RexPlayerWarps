@@ -35,6 +35,14 @@ public final class Texts {
         }
     }
 
+    public void helpAdmin(CommandSender sender) {
+        List<String> lines = plugin.settings().textList("messages.help-admin");
+        Map<String, String> map = placeholders(sender, Map.of());
+        for (String line : lines) {
+            MessageService.send(sender, line, map);
+        }
+    }
+
     public void sound(Player player, String key) {
         var sound = plugin.settings().sound(key);
         MessageService.sound(player, sound.sound(), sound.volume(), sound.pitch());

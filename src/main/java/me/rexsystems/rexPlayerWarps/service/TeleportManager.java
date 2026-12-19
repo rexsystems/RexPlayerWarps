@@ -2,7 +2,10 @@ package me.rexsystems.rexPlayerWarps.service;
 
 import me.rexsystems.rexPlayerWarps.RexPlayerWarps;
 import me.rexsystems.rexPlayerWarps.economy.WarpEconomy;
+import me.rexsystems.rexPlayerWarps.logic.CooldownBook;
+import me.rexsystems.rexPlayerWarps.logic.Durations;
 import me.rexsystems.rexPlayerWarps.logic.TeleportCharges;
+import me.rexsystems.rexPlayerWarps.logic.VisitWindow;
 import me.rexsystems.rexPlayerWarps.logic.UnsafeFeet;
 import me.rexsystems.rexPlayerWarps.model.WarpRecord;
 import me.rexsystems.rexPlayerWarps.util.MessageService;
@@ -26,6 +29,7 @@ public final class TeleportManager {
     private final RexPlayerWarps plugin;
     private final Map<UUID, Session> sessions = new ConcurrentHashMap<>();
     private final Map<UUID, Pending> pending = new ConcurrentHashMap<>();
+    private final CooldownBook cooldowns = new CooldownBook();
     private volatile boolean closing;
 
     public TeleportManager(RexPlayerWarps plugin) {
@@ -48,6 +52,18 @@ public final class TeleportManager {
         if (!plugin.settings().worldAllowed(warp.world())) {
             plugin.texts().send(player, "world-blocked", Map.of("warp", warp.name()));
             return;
+        }
+        if (warp.locked() && !player.hasPermission("rexplayerwarps.admin")) {
+            plugin.texts().send(player, "warp-locked", Map.of("warp", warp.name(), "reason", warp.lockedReason()));
+            return;
+        }
+        if (!player.hasPermission("rexplayerwarps.bypass.cooldown")) {
+            long left = cooldowns.remaining(player.getUniqueId(), System.currentTimeMillis());
+            if (left > 0) {
+                plugin.texts().send(player, "cooldown", Map.of("time", Durations.format(left), "warp", warp.name()));
+                plugin.texts().sound(player, "error");
+                return;
+            }
         }
         if (!WarpRules.canTeleport(player, warp, plugin.cache(), plugin.settings())) {
             plugin.texts().send(player, "cannot-visit", Map.of("warp", warp.name()));
@@ -125,6 +141,7 @@ public final class TeleportManager {
         }
         sessions.clear();
         pending.clear();
+        cooldowns.clearAll();
     }
 
     private void continueRequest(Player player, WarpRecord warp, long price, boolean unsafe, String block) {
@@ -165,7 +182,9 @@ public final class TeleportManager {
         session.ownerName = warp.ownerName();
         session.priceCents = price;
         session.origin = player.getLocation().clone();
-        session.delaySeconds = plugin.settings().delaySeconds();
+        session.delaySeconds = player.hasPermission("rexplayerwarps.bypass.delay") ? 0 : plugin.settings().delaySeconds();
+        session.ownerId = warp.ownerId();
+        session.serverWarp = warp.serverWarp();
         session.endsAt = System.currentTimeMillis() + session.delaySeconds * 1000L;
         session.economy = plugin.economy();
         if (sessions.putIfAbsent(player.getUniqueId(), session) != null) {
@@ -348,15 +367,38 @@ public final class TeleportManager {
         plugin.texts().sound(player, "teleport");
         spawnParticle(player);
         long when = System.currentTimeMillis();
-        long credit = charged ? price : 0L;
+        if (plugin.settings().cooldownSeconds() > 0) {
+            cooldowns.start(session.playerId, when, plugin.settings().cooldownSeconds() * 1000L);
+        }
+        boolean owner = !session.serverWarp && session.playerId.equals(session.ownerId);
+        boolean counted = VisitWindow.counts(plugin.cache().lastVisit(session.playerId, session.warpId), when,
+                plugin.settings().repeatWindowMillis(), owner, plugin.settings().countOwnerVisits());
+        // Server warps have no owner to pay, so their price is a plain fee.
+        long credit = charged && !session.serverWarp ? price : 0L;
         SchedulerUtils.runAsync(plugin, () -> {
             try {
-                plugin.storage().creditVisit(session.warpId, session.playerId, credit, when);
-                plugin.cache().addVisit(session.warpId, session.playerId, credit, when);
+                plugin.storage().creditVisit(session.warpId, session.playerId, credit, when, counted);
+                plugin.cache().addVisit(session.warpId, session.playerId, credit, when, counted);
             } catch (Exception failure) {
                 plugin.getLogger().warning("Could not record a warp visit: " + failure.getMessage());
             }
         });
+        if (!owner && !session.serverWarp && plugin.settings().notifyOwner()) {
+            Player ownerOnline = Bukkit.getPlayer(session.ownerId);
+            if (ownerOnline != null && ownerOnline.isOnline()) {
+                Map<String, String> notice = Map.of(
+                        "warp", session.warpName,
+                        "visitor", session.playerName,
+                        "price", plugin.texts().money(credit)
+                );
+                SchedulerUtils.runForPlayer(plugin, ownerOnline, () ->
+                        plugin.texts().send(ownerOnline, credit > 0 ? "owner-visit-paid" : "owner-visit", notice));
+            }
+        }
+    }
+
+    public void clearCooldowns() {
+        cooldowns.clearAll();
     }
 
     private void showCountdown(Player player, Session session, int seconds) {
@@ -457,6 +499,8 @@ public final class TeleportManager {
 
     private static final class Session {
         private UUID playerId;
+        private UUID ownerId;
+        private boolean serverWarp;
         private String playerName;
         private long warpId;
         private String warpName;

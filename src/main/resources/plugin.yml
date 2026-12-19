@@ -4,7 +4,7 @@ main: me.rexsystems.rexPlayerWarps.RexPlayerWarps
 api-version: '1.21'
 folia-supported: true
 authors: [RexSystems]
-description: Player warps with ratings, a warp bank, and a configurable menu
+description: Player warps with ratings, a warp bank, paid promotions, an editor menu and staff tools
 website: https://rexsystems.me
 softdepend: [PlaceholderAPI, Vault]
 
@@ -12,7 +12,7 @@ commands:
   rexplayerwarps:
     description: Open and manage player warps
     aliases: [rpwarp, pwarp]
-    usage: /rexplayerwarps <create|delete|set|list|open|favorite|rate|collect|whitelist|reload|help>
+    usage: /rexplayerwarps [warp|go|create|my|set|rename|move|promote|collect|transfer|report|admin|help]
 
 permissions:
   rexplayerwarps.use:
@@ -21,12 +21,35 @@ permissions:
   rexplayerwarps.create:
     description: Create and edit your own warps
     default: true
+  rexplayerwarps.promote:
+    description: Pay to promote your own public warps
+    default: true
+  rexplayerwarps.report:
+    description: Report a warp to staff
+    default: true
+  rexplayerwarps.notify:
+    description: Get a message when someone reports a warp
+    default: op
+  rexplayerwarps.bypass.cooldown:
+    description: Skip the cooldown between warp teleports
+    default: op
+  rexplayerwarps.bypass.delay:
+    description: Teleport without the countdown
+    default: false
+  rexplayerwarps.bypass.costs:
+    description: Create, rename, move and promote for free
+    default: false
+  rexplayerwarps.bypass.price:
+    description: Visit paid warps for free. The owner gets nothing for those visits.
+    default: false
   rexplayerwarps.reload:
     description: Reload RexPlayerWarps
     default: op
   rexplayerwarps.admin:
-    description: Edit or delete another player's warp and visit private warps
+    description: Edit or delete any warp, visit private and locked warps, make server warps, lock, purge and handle reports
     default: op
+    children:
+      rexplayerwarps.notify: true
   rexplayerwarps.warps.1:
     description: Allows 1 warp. Any rexplayerwarps.warps.<n> node counts, and the highest n wins.
     default: false

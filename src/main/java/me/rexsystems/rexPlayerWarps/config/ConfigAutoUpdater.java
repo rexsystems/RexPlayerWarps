@@ -16,7 +16,7 @@ import java.util.Date;
 
 public class ConfigAutoUpdater {
 
-    public static final int CURRENT_CONFIG_VERSION = 1;
+    public static final int CURRENT_CONFIG_VERSION = 2;
 
     private final RexPlayerWarps plugin;
 
@@ -38,6 +38,9 @@ public class ConfigAutoUpdater {
 
             int fromVersion = userCfg.getInt("config-version", 0);
             int missing = mergeMissingKeys(userCfg, defaults);
+            if (fromVersion < 2) {
+                missing += ConfigMigrations.refreshUntouched(userCfg, defaults);
+            }
             if (missing <= 0 && fromVersion >= CURRENT_CONFIG_VERSION) {
                 return;
             }

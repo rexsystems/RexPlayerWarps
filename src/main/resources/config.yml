@@ -3,7 +3,7 @@
 # A backup named config.yml.bak.<timestamp> is written before a change is saved.
 # categories.yml is separate and is never overwritten.
 
-config-version: 1
+config-version: 2
 
 # sqlite writes plugins/RexPlayerWarps/<file>. mysql is optional.
 storage:
@@ -71,6 +71,71 @@ teleport:
   owner-pays: false
   price-confirm: true
   confirm-seconds: 15
+  # Seconds between two warp teleports. rexplayerwarps.bypass.cooldown skips it.
+  # rexplayerwarps.bypass.delay skips delay-seconds.
+  cooldown-seconds: 5
+
+commands:
+  # /rexplayerwarps <name> teleports to that warp when <name> is not a subcommand.
+  name-shortcut: true
+
+visits:
+  # Repeat visits by the same player inside this many minutes add no visit, so one player cannot farm a warp
+  # to the top of the visits sort. 0 counts every visit.
+  repeat-window-minutes: 60
+  # Owners visiting their own warp never pay. This decides whether those visits count.
+  count-owner: false
+  # Tell an online owner when someone uses their warp.
+  notify-owner: true
+
+ratings:
+  # A player has to visit a warp before rating it.
+  require-visit: true
+  owner-can-rate: false
+
+# Fees paid when a player does these things. 0 is free. rexplayerwarps.bypass.costs skips them.
+# Staff editing another player's warp never pay.
+costs:
+  create: 0
+  rename: 0
+  move: 0
+
+# Players pay to put a warp at the top of the menu for a while. Buying again adds time to the end.
+promotions:
+  enabled: true
+  # How many warps can be promoted at the same time. 0 is no cap.
+  max-slots: 7
+  # Longest a warp can be promoted ahead of now. Empty is no cap.
+  max-duration: 7d
+  pin-to-top: true
+  glow: true
+  # Tell the whole server when a warp is promoted.
+  broadcast: true
+  # Duration: price. Durations use s, m, h, d, w.
+  tiers:
+    1h: 500
+    6h: 2500
+    1d: 8000
+
+server-warps:
+  # Shown as the owner of warps made with /rexplayerwarps admin server <name>.
+  owner-name: Server
+  # Server warps come right after promoted warps in the menu.
+  pin-to-top: true
+
+reports:
+  enabled: true
+  reason-length: 100
+  # Seconds a player waits between two reports.
+  cooldown-seconds: 60
+
+moderation:
+  lock-reason-length: 100
+
+# Reminds players on join that money is waiting in their warp banks.
+join-reminder:
+  enabled: true
+  delay-ticks: 60
 
 economy:
   # vault or command. command reads balance-placeholder and runs take/give as console.
@@ -263,21 +328,217 @@ gui:
       lore: []
       custom-model-data: 0
       glow: false
+    my-warps:
+      slot: 46
+      material: PLAYER_HEAD
+      name: "<gold>Your warps"
+      lore:
+        - "<gray>Edit, promote and collect"
+        - "<gray>Shift-click one of your warps"
+        - "<gray>in this menu to edit it too"
+      custom-model-data: 0
+      glow: false
+
+# The list of a player's own warps. The bottom row holds the buttons.
+manage-gui:
+  rows: 4
+  title: "<dark_gray>Your warps <gray>({count}/{limit})"
+  buttons:
+    back:
+      slot: 27
+      material: ARROW
+      name: "<yellow>Back"
+      lore:
+        - "<gray>All warps"
+      custom-model-data: 0
+      glow: false
+    previous:
+      slot: 30
+      material: ARROW
+      name: "<yellow>Previous"
+      lore:
+        - "<gray>Page {page}"
+      custom-model-data: 0
+      glow: false
+    create:
+      slot: 31
+      material: EMERALD
+      name: "<green>New warp"
+      lore:
+        - "<gray>Stand where it should be and run"
+        - "<yellow>/rexplayerwarps create <name>"
+      custom-model-data: 0
+      glow: false
+    next:
+      slot: 32
+      material: ARROW
+      name: "<yellow>Next"
+      lore:
+        - "<gray>{pages} pages"
+      custom-model-data: 0
+      glow: false
+    collect-all:
+      slot: 35
+      material: CHEST
+      name: "<gold>Collect all"
+      lore:
+        - "<gray>Banks: <white>{bank}"
+      custom-model-data: 0
+      glow: false
+
+# Opens from the list of your warps. {placeholders} are the warp's.
+edit-gui:
+  rows: 4
+  title: "<dark_gray>Edit <gray>{warp}"
+  buttons:
+    info:
+      slot: 4
+      material: ENDER_PEARL
+      name: "<white>{warp}"
+      lore:
+        - "<gray>{description}"
+        - "<gray>Visits: <white>{visits} <dark_gray>| <gray>Rating: <white>{rating}"
+        - "<gray>Access: <white>{access} <dark_gray>| <gray>Price: <white>{price}"
+        - "{status}"
+      custom-model-data: 0
+      glow: false
+    teleport:
+      slot: 10
+      material: ENDER_EYE
+      name: "<aqua>Teleport"
+      lore: []
+      custom-model-data: 0
+      glow: false
+    icon:
+      slot: 11
+      material: ITEM_FRAME
+      name: "<yellow>Icon"
+      lore:
+        - "<gray>Uses the item in your hand"
+      custom-model-data: 0
+      glow: false
+    description:
+      slot: 12
+      material: WRITABLE_BOOK
+      name: "<yellow>Description"
+      lore:
+        - "<gray>{description}"
+        - "<dark_gray>Type the new one in chat"
+      custom-model-data: 0
+      glow: false
+    price:
+      slot: 13
+      material: GOLD_INGOT
+      name: "<yellow>Price: <white>{price}"
+      lore:
+        - "<dark_gray>Type the new price in chat"
+      custom-model-data: 0
+      glow: false
+    access:
+      slot: 14
+      material: IRON_DOOR
+      name: "<yellow>Access: <white>{access}"
+      lore:
+        - "<gray>Click for <white>{access-next}"
+      custom-model-data: 0
+      glow: false
+    category:
+      slot: 15
+      material: BOOKSHELF
+      name: "<yellow>Category: <white>{category-name}"
+      lore:
+        - "<gray>Click for <white>{category-next}"
+      custom-model-data: 0
+      glow: false
+    rename:
+      slot: 16
+      material: NAME_TAG
+      name: "<yellow>Rename"
+      lore:
+        - "<dark_gray>Type the new name in chat"
+      custom-model-data: 0
+      glow: false
+    move:
+      slot: 19
+      material: COMPASS
+      name: "<yellow>Move here"
+      lore:
+        - "<gray>Moves the warp to where you stand"
+      custom-model-data: 0
+      glow: false
+    collect:
+      slot: 20
+      material: CHEST
+      name: "<gold>Bank: <white>{balance}"
+      lore:
+        - "<gray>Click to collect"
+      custom-model-data: 0
+      glow: false
+    promote:
+      slot: 21
+      material: BEACON
+      name: "<light_purple>Promote"
+      lore:
+        - "<gray>Put this warp at the top of the menu"
+        - "<gray>Running: <white>{promoted}"
+      custom-model-data: 0
+      glow: false
+    delete:
+      slot: 25
+      material: LAVA_BUCKET
+      name: "<red>Delete"
+      lore:
+        - "<gray>Shift-click to delete for good"
+      custom-model-data: 0
+      glow: false
+    back:
+      slot: 27
+      material: ARROW
+      name: "<yellow>Back"
+      lore: []
+      custom-model-data: 0
+      glow: false
+
+promote-gui:
+  rows: 3
+  title: "<dark_gray>Promote <gray>{warp}"
+  # Tiers from promotions.tiers fill these slots in order.
+  tier-slots:
+    - 11
+    - 13
+    - 15
+  tier-item:
+    material: GOLD_BLOCK
+    name: "<gold>{time} <gray>for <white>{price}"
+    lore:
+      - "<gray>Slots in use: <white>{used}/{max}"
+      - "<gray>Promoted for <white>{ends} <gray>after this"
+      - "<yellow>Click to buy"
+    custom-model-data: 0
+    glow: false
+  buttons:
+    back:
+      slot: 18
+      material: ARROW
+      name: "<yellow>Back"
+      lore: []
+      custom-model-data: 0
+      glow: false
 
 messages:
   prefix: "<gray>[<gold>Warps<gray>] <reset>"
   help:
-    - "{prefix}<yellow>/rexplayerwarps help <gray>- show this list"
-    - "{prefix}<yellow>/rexplayerwarps create <name>"
-    - "{prefix}<yellow>/rexplayerwarps delete <name>"
-    - "{prefix}<yellow>/rexplayerwarps set <name> <description|icon|category|price|access> <value>"
-    - "{prefix}<yellow>/rexplayerwarps list"
-    - "{prefix}<yellow>/rexplayerwarps open [search]"
-    - "{prefix}<yellow>/rexplayerwarps favorite <name>"
-    - "{prefix}<yellow>/rexplayerwarps rate <name> <1-5>"
-    - "{prefix}<yellow>/rexplayerwarps collect <name>"
-    - "{prefix}<yellow>/rexplayerwarps whitelist <name> <add|remove|list> [player]"
-    - "{prefix}<yellow>/rexplayerwarps reload"
+    - "{prefix}<yellow>/pwarp <gray>- open the menu"
+    - "{prefix}<yellow>/pwarp <name> <gray>or <yellow>/pwarp go <name> <gray>- teleport"
+    - "{prefix}<yellow>/pwarp create <name> <gray>- new warp where you stand"
+    - "{prefix}<yellow>/pwarp my <gray>- your warps, with an editor"
+    - "{prefix}<yellow>/pwarp set <name> <description|icon|category|price|access|name|location> [value]"
+    - "{prefix}<yellow>/pwarp rename <name> <new> <dark_gray>| <yellow>/pwarp move <name>"
+    - "{prefix}<yellow>/pwarp promote [name] [time] <gray>- put a warp on top"
+    - "{prefix}<yellow>/pwarp collect [name|all] <dark_gray>| <yellow>/pwarp transfer <name> <player>"
+    - "{prefix}<yellow>/pwarp favorite <name> <dark_gray>| <yellow>/pwarp rate <name> <1-5>"
+    - "{prefix}<yellow>/pwarp whitelist <name> <add|remove|list> [player]"
+    - "{prefix}<yellow>/pwarp report <name> <reason> <dark_gray>| <yellow>/pwarp delete <name>"
   no-permission: "{prefix}<red>You cannot do that."
   players-only: "{prefix}<red>Only a player can do that."
   storage-starting: "{prefix}<red>Warps are still loading."
@@ -339,6 +600,93 @@ messages:
   world-missing: "{prefix}<red>The world for <white>{warp} <red>is not loaded."
   warp-removed: "{prefix}<red>That warp was deleted."
   page-empty: "{prefix}<gray>No warps match."
+  help-admin:
+    - "{prefix}<red>Staff:"
+    - "{prefix}<yellow>/pwarp admin server <name> <gray>- server warp where you stand"
+    - "{prefix}<yellow>/pwarp admin lock <name> [reason] <dark_gray>| <yellow>unlock <name>"
+    - "{prefix}<yellow>/pwarp admin reports [page] <dark_gray>| <yellow>dismiss <id> <dark_gray>| <yellow>clearreports <name>"
+    - "{prefix}<yellow>/pwarp admin info <name> <dark_gray>| <yellow>unpromote <name>"
+    - "{prefix}<yellow>/pwarp admin purge <days> [confirm] <gray>- delete warps of players gone that long"
+    - "{prefix}<yellow>/pwarp reload"
+  created-server: "{prefix}<green>Created server warp <white>{warp}<green>."
+  paid: "{prefix}<gray>Paid <white>{price}<gray>."
+  cost-broke: "{prefix}<red>You need <white>{price} <red>for that."
+  renamed: "{prefix}<green>Renamed <white>{old} <green>to <white>{warp}<green>."
+  moved: "{prefix}<green>Moved <white>{warp} <green>to where you stand."
+  player-offline: "{prefix}<red>{player} is not online."
+  transfer-self: "{prefix}<gray>{player} already owns <white>{warp}<gray>."
+  transfer-limit: "{prefix}<red>{player} is at their warp limit of <white>{limit}<red>."
+  transferred: "{prefix}<green>Gave <white>{warp} <green>to <white>{player}<green>."
+  transfer-received: "{prefix}<green>{player} gave you the warp <white>{warp}<green>."
+  collect-all-empty: "{prefix}<gray>Your warp banks are empty."
+  join-bank: "{prefix}<gold>Your warps earned <white>{balance}<gold>. <yellow>/pwarp collect all"
+  owner-visit: "{prefix}<gray>{visitor} visited <white>{warp}<gray>."
+  owner-visit-paid: "{prefix}<gray>{visitor} visited <white>{warp} <gray>and paid <white>{price}<gray>."
+  cooldown: "{prefix}<red>Wait <white>{time} <red>before that."
+  warp-locked: "{prefix}<red>{warp} is locked by staff: <white>{reason}"
+  rate-own: "{prefix}<red>You cannot rate your own warp."
+  rate-visit-first: "{prefix}<red>Visit <white>{warp} <red>before rating it."
+  report-usage: "{prefix}<gray>Use <yellow>/pwarp report <name> <reason>"
+  report-own: "{prefix}<red>You cannot report your own warp."
+  report-long: "{prefix}<red>Keep the reason under <white>{max} <red>characters."
+  report-duplicate: "{prefix}<gray>You already reported <white>{warp}<gray>. Staff will look at it."
+  reported: "{prefix}<green>Thanks. Staff will look at <white>{warp}<green>."
+  report-notify: "{prefix}<red>Report #{id}: <white>{player} <red>reported <white>{warp} <gray>({count} open): <white>{reason}"
+  reports-empty: "{prefix}<gray>No open reports."
+  reports-header: "{prefix}<yellow>{count} open report(s) <gray>(page {page}/{pages})"
+  reports-line: "{prefix}<red>#{id} <white>{warp} <gray>by {owner} <dark_gray>| <gray>{player}, {ago} ago: <white>{reason}"
+  report-id-invalid: "{prefix}<red>Give the report number, like <white>12<red>."
+  report-dismissed: "{prefix}<green>Dismissed report #{id}."
+  report-missing: "{prefix}<gray>No report #{id}."
+  reports-cleared: "{prefix}<green>Removed <white>{count} <green>report(s) on <white>{warp}<green>."
+  lock-default-reason: "Locked by staff"
+  locked: "{prefix}<green>Locked <white>{warp}<green>: <white>{reason}"
+  unlocked: "{prefix}<green>Unlocked <white>{warp}<green>."
+  not-locked: "{prefix}<gray>{warp} is not locked."
+  owner-locked: "{prefix}<red>Staff locked your warp <white>{warp}<red>: <white>{reason}"
+  owner-unlocked: "{prefix}<green>Staff unlocked your warp <white>{warp}<green>."
+  purge-usage: "{prefix}<gray>Use <yellow>/pwarp admin purge <days> <gray>to preview, then add <yellow>confirm"
+  purge-preview: "{prefix}<yellow>{count} <gray>warp(s) belong to players gone {days}+ days. <white>{kept} <gray>more are kept for their bank or promotion. Add <yellow>confirm <gray>to delete."
+  purged: "{prefix}<green>Deleted <white>{count} <green>inactive warp(s). Kept <white>{kept}<green>."
+  info:
+    - "{prefix}<yellow>{warp} <gray>({type})"
+    - "{prefix}<gray>Owner: <white>{owner} <dark_gray>| <gray>Access: <white>{access} <dark_gray>| <gray>Category: <white>{category}"
+    - "{prefix}<gray>Where: <white>{location}"
+    - "{prefix}<gray>Created: <white>{created} <dark_gray>| <gray>Visits: <white>{visits} <dark_gray>| <gray>Rating: <white>{rating}"
+    - "{prefix}<gray>Price: <white>{price} <dark_gray>| <gray>Bank: <white>{balance} <dark_gray>| <gray>Favorites: <white>{favorites}"
+    - "{prefix}<gray>Promoted: <white>{promoted} <dark_gray>| <gray>Locked: <white>{locked} <dark_gray>| <gray>Reports: <white>{reports}"
+  promote-disabled: "{prefix}<red>Promotions are turned off."
+  promote-header: "{prefix}<light_purple>Promotions <gray>- slots in use <white>{used}/{max}<gray>, next free in <white>{next}"
+  promote-tier: "{prefix}<yellow>{tier} <gray>- <white>{time} <gray>for <white>{price}"
+  promote-no-tiers: "{prefix}<gray>No promotion tiers are set up."
+  promote-usage: "{prefix}<gray>Use <yellow>/pwarp promote <warp> <time>"
+  promote-not-public: "{prefix}<red>Only public warps can be promoted."
+  promote-tier-unknown: "{prefix}<red>Unknown time <white>{tier}<red>. Pick one of: <white>{tiers}"
+  promote-full: "{prefix}<red>All <white>{max} <red>promotion slots are taken. The next one frees up in <white>{next}<red>."
+  promote-too-long: "{prefix}<red>A warp can be promoted for at most <white>{max} <red>ahead."
+  promoted: "{prefix}<light_purple>{warp} <green>is promoted for <white>{left}<green>. Paid <white>{price}<green>."
+  promote-broadcast: "{prefix}<light_purple>{owner} promoted <white>{warp}<light_purple>! <gray>/pwarp go {warp}"
+  unpromoted: "{prefix}<green>Ended the promotion on <white>{warp}<green>."
+  prompt-description: "{prefix}<gray>Type the new description for <white>{warp}<gray>. <yellow>{clear} <gray>empties it, <yellow>{cancel} <gray>keeps it."
+  prompt-price: "{prefix}<gray>Type the new price for <white>{warp}<gray>. <yellow>{cancel} <gray>keeps it."
+  prompt-rename: "{prefix}<gray>Type the new name for <white>{warp}<gray>. <yellow>{cancel} <gray>keeps it."
+  prompt-cancelled: "{prefix}<gray>Nothing changed."
+  icon-hand-empty: "{prefix}<red>Hold the item you want as the icon."
+  delete-shift: "{prefix}<gray>Shift-click to delete <white>{warp}<gray>."
+  create-hint: "{prefix}<gray>Stand where the warp should be and run <yellow>/pwarp create <name>"
+  manage-lore:
+    - "<gray>Visits: <white>{visits} <dark_gray>| <gray>Rating: <white>{rating}"
+    - "<gray>Bank: <white>{balance}"
+    - "<gray>Access: <white>{access}"
+    - "{status}"
+    - "<yellow>Click to edit"
+  warp-name-promoted: "<light_purple>★ <white>{warp}"
+  warp-name-server: "<aqua>{warp}"
+  warp-name-locked: "<red>{warp}"
+  status-promoted: "<light_purple>Promoted <gray>({promoted} left)"
+  status-server: "<aqua>Server warp"
+  status-locked: "<red>Locked: <gray>{lock-reason}"
+  top-empty: "-"
   warp-name: "<white>{warp}"
   warp-lore:
     - "<gray>{description}"
@@ -349,6 +697,7 @@ messages:
     - "<gray>Visits: <white>{visits}"
     - "<gray>Favorites: <white>{favorites}"
     - "<gray>Access: <white>{access}"
+    - "{status}"
     - "{favorite}"
   lore-favorite-yes: "<light_purple>Bookmarked"
   lore-favorite-no: "<dark_gray>Right-click to bookmark"

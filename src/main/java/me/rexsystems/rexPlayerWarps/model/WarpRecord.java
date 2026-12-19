@@ -23,11 +23,23 @@ public final class WarpRecord {
     private final long balanceCents;
     private final int visits;
     private final long createdAt;
+    private final boolean serverWarp;
+    private final String lockedReason;
+    private final long promotedUntil;
 
     public WarpRecord(long id, String name, UUID ownerId, String ownerName, String world,
                       double x, double y, double z, float yaw, float pitch, String description,
                       String icon, String category, long priceCents, WarpAccess access,
                       long balanceCents, int visits, long createdAt) {
+        this(id, name, ownerId, ownerName, world, x, y, z, yaw, pitch, description, icon, category, priceCents,
+                access, balanceCents, visits, createdAt, false, "", 0L);
+    }
+
+    public WarpRecord(long id, String name, UUID ownerId, String ownerName, String world,
+                      double x, double y, double z, float yaw, float pitch, String description,
+                      String icon, String category, long priceCents, WarpAccess access,
+                      long balanceCents, int visits, long createdAt, boolean serverWarp,
+                      String lockedReason, long promotedUntil) {
         this.id = id;
         this.name = name == null ? "" : name;
         this.ownerId = ownerId;
@@ -46,6 +58,9 @@ public final class WarpRecord {
         this.balanceCents = balanceCents;
         this.visits = visits;
         this.createdAt = createdAt;
+        this.serverWarp = serverWarp;
+        this.lockedReason = lockedReason == null ? "" : lockedReason;
+        this.promotedUntil = Math.max(0L, promotedUntil);
     }
 
     public long id() {
@@ -124,6 +139,26 @@ public final class WarpRecord {
         return createdAt;
     }
 
+    public boolean serverWarp() {
+        return serverWarp;
+    }
+
+    public String lockedReason() {
+        return lockedReason;
+    }
+
+    public boolean locked() {
+        return !lockedReason.isEmpty();
+    }
+
+    public long promotedUntil() {
+        return promotedUntil;
+    }
+
+    public boolean promoted(long now) {
+        return promotedUntil > now;
+    }
+
     public Builder toBuilder() {
         return new Builder(this);
     }
@@ -147,6 +182,9 @@ public final class WarpRecord {
         private long balanceCents;
         private int visits;
         private long createdAt;
+        private boolean serverWarp;
+        private String lockedReason = "";
+        private long promotedUntil;
 
         public Builder() {
         }
@@ -170,6 +208,9 @@ public final class WarpRecord {
             this.balanceCents = record.balanceCents;
             this.visits = record.visits;
             this.createdAt = record.createdAt;
+            this.serverWarp = record.serverWarp;
+            this.lockedReason = record.lockedReason;
+            this.promotedUntil = record.promotedUntil;
         }
 
         public Builder id(long id) {
@@ -262,9 +303,24 @@ public final class WarpRecord {
             return this;
         }
 
+        public Builder serverWarp(boolean serverWarp) {
+            this.serverWarp = serverWarp;
+            return this;
+        }
+
+        public Builder lockedReason(String lockedReason) {
+            this.lockedReason = lockedReason;
+            return this;
+        }
+
+        public Builder promotedUntil(long promotedUntil) {
+            this.promotedUntil = promotedUntil;
+            return this;
+        }
+
         public WarpRecord build() {
             return new WarpRecord(id, name, ownerId, ownerName, world, x, y, z, yaw, pitch, description, icon,
-                    category, priceCents, access, balanceCents, visits, createdAt);
+                    category, priceCents, access, balanceCents, visits, createdAt, serverWarp, lockedReason, promotedUntil);
         }
     }
 }

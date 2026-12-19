@@ -2,6 +2,7 @@ package me.rexsystems.rexPlayerWarps.service;
 
 import me.rexsystems.rexPlayerWarps.logic.RatingBook;
 import me.rexsystems.rexPlayerWarps.model.WarpRecord;
+import me.rexsystems.rexPlayerWarps.model.WarpReport;
 import me.rexsystems.rexPlayerWarps.model.WhitelistEntry;
 import me.rexsystems.rexPlayerWarps.storage.StoredSnapshot;
 
@@ -25,6 +26,7 @@ public final class WarpCache {
     private final Map<Long, Set<UUID>> favorites = new HashMap<>();
     private final Map<Long, List<WhitelistEntry>> whitelist = new HashMap<>();
     private final Map<UUID, Map<Long, Long>> recent = new HashMap<>();
+    private final Map<Long, WarpReport> reports = new java.util.LinkedHashMap<>();
     private volatile boolean ready;
 
     public boolean ready() {
@@ -40,6 +42,10 @@ public final class WarpCache {
             favorites.clear();
             whitelist.clear();
             recent.clear();
+            reports.clear();
+            for (WarpReport report : snapshot.reports()) {
+                reports.put(report.id(), report);
+            }
             for (WarpRecord warp : snapshot.warps()) {
                 byId.put(warp.id(), warp);
                 byName.put(warp.nameKey(), warp.id());
@@ -70,15 +76,26 @@ public final class WarpCache {
         }
     }
 
+    /**
+     * Stores an edited warp. Bank, visits, promotion end and created time are kept from the cached copy,
+     * because those can change while an edit is being saved and the edited copy may be older.
+     */
     public void replaceRecord(WarpRecord warp) {
         lock.writeLock().lock();
         try {
             WarpRecord previous = byId.get(warp.id());
+            WarpRecord merged = warp;
             if (previous != null) {
                 byName.remove(previous.nameKey());
+                merged = warp.toBuilder()
+                        .balanceCents(previous.balanceCents())
+                        .visits(previous.visits())
+                        .promotedUntil(previous.promotedUntil())
+                        .createdAt(previous.createdAt())
+                        .build();
             }
-            byId.put(warp.id(), warp);
-            byName.put(warp.nameKey(), warp.id());
+            byId.put(merged.id(), merged);
+            byName.put(merged.nameKey(), merged.id());
         } finally {
             lock.writeLock().unlock();
         }
@@ -97,6 +114,7 @@ public final class WarpCache {
             for (Map<Long, Long> visits : recent.values()) {
                 visits.remove(id);
             }
+            reports.values().removeIf(report -> report.warpId() == id);
         } finally {
             lock.writeLock().unlock();
         }
@@ -129,7 +147,7 @@ public final class WarpCache {
         try {
             int count = 0;
             for (WarpRecord warp : byId.values()) {
-                if (owner.equals(warp.ownerId())) {
+                if (!warp.serverWarp() && owner.equals(warp.ownerId())) {
                     count++;
                 }
             }
@@ -168,7 +186,7 @@ public final class WarpCache {
         try {
             List<WarpRecord> owned = new ArrayList<>();
             for (WarpRecord warp : byId.values()) {
-                if (owner.equals(warp.ownerId())) {
+                if (!warp.serverWarp() && owner.equals(warp.ownerId())) {
                     owned.add(warp);
                 }
             }
@@ -282,12 +300,16 @@ public final class WarpCache {
     }
 
     public void addVisit(long warpId, UUID playerId, long priceCents, long when) {
+        addVisit(warpId, playerId, priceCents, when, true);
+    }
+
+    public void addVisit(long warpId, UUID playerId, long priceCents, long when, boolean countVisit) {
         lock.writeLock().lock();
         try {
             WarpRecord warp = byId.get(warpId);
             if (warp != null) {
                 byId.put(warpId, warp.toBuilder()
-                        .visits(warp.visits() + 1)
+                        .visits(warp.visits() + (countVisit ? 1 : 0))
                         .balanceCents(warp.balanceCents() + priceCents)
                         .build());
             }
@@ -306,6 +328,120 @@ public final class WarpCache {
             }
         } finally {
             lock.writeLock().unlock();
+        }
+    }
+
+    public Long lastVisit(UUID playerId, long warpId) {
+        lock.readLock().lock();
+        try {
+            Map<Long, Long> visits = recent.get(playerId);
+            return visits == null ? null : visits.get(warpId);
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    public void setPromotedUntil(long warpId, long until) {
+        lock.writeLock().lock();
+        try {
+            WarpRecord warp = byId.get(warpId);
+            if (warp != null) {
+                byId.put(warpId, warp.toBuilder().promotedUntil(until).build());
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public void transfer(long warpId, UUID owner, String ownerName) {
+        lock.writeLock().lock();
+        try {
+            WarpRecord warp = byId.get(warpId);
+            if (warp != null) {
+                byId.put(warpId, warp.toBuilder().ownerId(owner).ownerName(ownerName).serverWarp(false).build());
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public List<Long> promotedUntils(long now) {
+        lock.readLock().lock();
+        try {
+            List<Long> untils = new ArrayList<>();
+            for (WarpRecord warp : byId.values()) {
+                if (warp.promoted(now)) {
+                    untils.add(warp.promotedUntil());
+                }
+            }
+            return untils;
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    public void addReport(WarpReport report) {
+        lock.writeLock().lock();
+        try {
+            reports.put(report.id(), report);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public WarpReport removeReport(long reportId) {
+        lock.writeLock().lock();
+        try {
+            return reports.remove(reportId);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public void removeReportsFor(long warpId) {
+        lock.writeLock().lock();
+        try {
+            reports.values().removeIf(report -> report.warpId() == warpId);
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    public List<WarpReport> reports() {
+        lock.readLock().lock();
+        try {
+            return new ArrayList<>(reports.values());
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    public boolean reported(long warpId, UUID reporter) {
+        lock.readLock().lock();
+        try {
+            for (WarpReport report : reports.values()) {
+                if (report.warpId() == warpId && report.reporterId().equals(reporter)) {
+                    return true;
+                }
+            }
+            return false;
+        } finally {
+            lock.readLock().unlock();
+        }
+    }
+
+    public int reportCount(long warpId) {
+        lock.readLock().lock();
+        try {
+            int count = 0;
+            for (WarpReport report : reports.values()) {
+                if (report.warpId() == warpId) {
+                    count++;
+                }
+            }
+            return count;
+        } finally {
+            lock.readLock().unlock();
         }
     }
 

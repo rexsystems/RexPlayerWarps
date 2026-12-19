@@ -25,4 +25,26 @@ public final class WarpOrdering {
         };
         return primary.thenComparing(SortableWarp::name, String.CASE_INSENSITIVE_ORDER).thenComparingLong(SortableWarp::id);
     }
+
+    /**
+     * Puts promoted warps first, then server warps, then the rest, each group in the chosen order.
+     */
+    public static Comparator<SortableWarp> comparator(WarpSortKey key, boolean pinPromoted, boolean pinServer) {
+        Comparator<SortableWarp> base = comparator(key);
+        if (!pinPromoted && !pinServer) {
+            return base;
+        }
+        Comparator<SortableWarp> groups = Comparator.comparingInt(row -> group(row, pinPromoted, pinServer));
+        return groups.thenComparing(base);
+    }
+
+    private static int group(SortableWarp row, boolean pinPromoted, boolean pinServer) {
+        if (pinPromoted && row.promoted()) {
+            return 0;
+        }
+        if (pinServer && row.serverWarp()) {
+            return 1;
+        }
+        return 2;
+    }
 }

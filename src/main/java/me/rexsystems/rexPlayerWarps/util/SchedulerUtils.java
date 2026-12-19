@@ -40,6 +40,20 @@ public final class SchedulerUtils {
         player.getScheduler().runDelayed(plugin, scheduledTask -> task.run(), null, delay);
     }
 
+    /**
+     * Runs on the sender's own thread: the player's scheduler for a player, the global region otherwise.
+     */
+    public static void runFor(Plugin plugin, org.bukkit.command.CommandSender sender, Runnable task) {
+        if (task == null) {
+            return;
+        }
+        if (sender instanceof Player player) {
+            runForPlayer(plugin, player, task);
+            return;
+        }
+        runSync(plugin, task);
+    }
+
     public static void runForEntity(Plugin plugin, Entity entity, Runnable task) {
         if (entity == null || task == null) {
             return;

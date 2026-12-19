@@ -1,5 +1,7 @@
 package me.rexsystems.rexPlayerWarps.config;
 
+import me.rexsystems.rexPlayerWarps.logic.Durations;
+import me.rexsystems.rexPlayerWarps.logic.Promotions;
 import me.rexsystems.rexPlayerWarps.model.WarpAccess;
 import me.rexsystems.rexPlayerWarps.model.WarpSortKey;
 import org.bukkit.configuration.ConfigurationSection;
@@ -21,6 +23,10 @@ public final class PluginConfig {
     private List<WarpSortKey> sorts = List.of(WarpSortKey.NAME);
     private Set<String> unsafeBlocks = Set.of();
     private final Map<String, ButtonSpec> buttons = new LinkedHashMap<>();
+    private final Map<String, ButtonSpec> editButtons = new LinkedHashMap<>();
+    private final Map<String, ButtonSpec> manageButtons = new LinkedHashMap<>();
+    private final Map<String, ButtonSpec> promoteButtons = new LinkedHashMap<>();
+    private Map<String, Promotions.Tier> promotionTiers = Map.of();
 
     public void load(FileConfiguration configuration) {
         this.config = configuration;
@@ -32,24 +38,34 @@ public final class PluginConfig {
             }
         }
         this.unsafeBlocks = Set.copyOf(blocks);
-        this.buttons.clear();
-        ConfigurationSection section = configuration.getConfigurationSection("gui.buttons");
-        if (section != null) {
-            for (String id : section.getKeys(false)) {
-                ConfigurationSection button = section.getConfigurationSection(id);
-                if (button == null) {
-                    continue;
-                }
-                buttons.put(id.toLowerCase(Locale.ROOT), new ButtonSpec(
-                        id.toLowerCase(Locale.ROOT),
-                        button.getInt("slot", -1),
-                        button.getString("material", "STONE"),
-                        button.getString("name", " "),
-                        button.getStringList("lore"),
-                        button.getInt("custom-model-data", 0),
-                        button.getBoolean("glow", false)
-                ));
+        readButtons(configuration.getConfigurationSection("gui.buttons"), buttons);
+        readButtons(configuration.getConfigurationSection("edit-gui.buttons"), editButtons);
+        readButtons(configuration.getConfigurationSection("manage-gui.buttons"), manageButtons);
+        readButtons(configuration.getConfigurationSection("promote-gui.buttons"), promoteButtons);
+        ConfigurationSection tiers = configuration.getConfigurationSection("promotions.tiers");
+        // Keeps the written order, which menus and tab completion show.
+        this.promotionTiers = tiers == null ? Map.of() : Collections.unmodifiableMap(Promotions.tiers(tiers.getValues(false)));
+    }
+
+    private static void readButtons(ConfigurationSection section, Map<String, ButtonSpec> into) {
+        into.clear();
+        if (section == null) {
+            return;
+        }
+        for (String id : section.getKeys(false)) {
+            ConfigurationSection button = section.getConfigurationSection(id);
+            if (button == null) {
+                continue;
             }
+            into.put(id.toLowerCase(Locale.ROOT), new ButtonSpec(
+                    id.toLowerCase(Locale.ROOT),
+                    button.getInt("slot", -1),
+                    button.getString("material", "STONE"),
+                    button.getString("name", " "),
+                    button.getStringList("lore"),
+                    button.getInt("custom-model-data", 0),
+                    button.getBoolean("glow", false)
+            ));
         }
     }
 
@@ -393,6 +409,173 @@ public final class PluginConfig {
 
     public Map<String, ButtonSpec> buttons() {
         return Collections.unmodifiableMap(buttons);
+    }
+
+    public boolean nameShortcut() {
+        return config == null || config.getBoolean("commands.name-shortcut", true);
+    }
+
+    public int cooldownSeconds() {
+        return Math.max(0, config == null ? 0 : config.getInt("teleport.cooldown-seconds", 0));
+    }
+
+    public long repeatWindowMillis() {
+        return Math.max(0, config == null ? 60 : config.getLong("visits.repeat-window-minutes", 60)) * 60_000L;
+    }
+
+    public boolean countOwnerVisits() {
+        return config != null && config.getBoolean("visits.count-owner", false);
+    }
+
+    public boolean notifyOwner() {
+        return config == null || config.getBoolean("visits.notify-owner", true);
+    }
+
+    public boolean ratingNeedsVisit() {
+        return config == null || config.getBoolean("ratings.require-visit", true);
+    }
+
+    public boolean ownerCanRate() {
+        return config != null && config.getBoolean("ratings.owner-can-rate", false);
+    }
+
+    public double cost(String action) {
+        return Math.max(0, config == null ? 0 : config.getDouble("costs." + action, 0));
+    }
+
+    public boolean promotionsEnabled() {
+        return config == null || config.getBoolean("promotions.enabled", true);
+    }
+
+    public int promotionSlots() {
+        return Math.max(0, config == null ? 7 : config.getInt("promotions.max-slots", 7));
+    }
+
+    public long promotionMaxMillis() {
+        long parsed = Durations.parse(text("promotions.max-duration"));
+        return Math.max(0L, parsed);
+    }
+
+    public boolean pinPromoted() {
+        return config == null || config.getBoolean("promotions.pin-to-top", true);
+    }
+
+    public boolean promotionBroadcast() {
+        return config == null || config.getBoolean("promotions.broadcast", true);
+    }
+
+    public boolean promotionGlow() {
+        return config == null || config.getBoolean("promotions.glow", true);
+    }
+
+    public Map<String, Promotions.Tier> promotionTiers() {
+        return promotionTiers;
+    }
+
+    public String serverOwnerName() {
+        String name = text("server-warps.owner-name");
+        return name == null || name.isBlank() ? "Server" : name;
+    }
+
+    public boolean pinServer() {
+        return config == null || config.getBoolean("server-warps.pin-to-top", true);
+    }
+
+    public boolean reportsEnabled() {
+        return config == null || config.getBoolean("reports.enabled", true);
+    }
+
+    public int reportReasonLength() {
+        return clamp(config == null ? 100 : config.getInt("reports.reason-length", 100), 1, 200);
+    }
+
+    public int reportCooldownSeconds() {
+        return Math.max(0, config == null ? 60 : config.getInt("reports.cooldown-seconds", 60));
+    }
+
+    public int lockReasonLength() {
+        return clamp(config == null ? 100 : config.getInt("moderation.lock-reason-length", 100), 1, 128);
+    }
+
+    public boolean joinReminder() {
+        return config == null || config.getBoolean("join-reminder.enabled", true);
+    }
+
+    public int joinReminderDelayTicks() {
+        return clamp(config == null ? 60 : config.getInt("join-reminder.delay-ticks", 60), 1, 1200);
+    }
+
+    public int editRows() {
+        return clamp(config == null ? 4 : config.getInt("edit-gui.rows", 4), 1, 6);
+    }
+
+    public String editTitle() {
+        String title = text("edit-gui.title");
+        return title == null || title.isBlank() ? "Edit {warp}" : title;
+    }
+
+    public String manageTitle() {
+        String title = text("manage-gui.title");
+        return title == null || title.isBlank() ? "Your warps" : title;
+    }
+
+    public int manageRows() {
+        return clamp(config == null ? 4 : config.getInt("manage-gui.rows", 4), 2, 6);
+    }
+
+    public Map<String, ButtonSpec> editButtons() {
+        return Collections.unmodifiableMap(editButtons);
+    }
+
+    public Map<String, ButtonSpec> manageButtons() {
+        return Collections.unmodifiableMap(manageButtons);
+    }
+
+    public Map<String, ButtonSpec> promoteButtons() {
+        return Collections.unmodifiableMap(promoteButtons);
+    }
+
+    public int promoteRows() {
+        return clamp(config == null ? 3 : config.getInt("promote-gui.rows", 3), 1, 6);
+    }
+
+    public String promoteTitle() {
+        String title = text("promote-gui.title");
+        return title == null || title.isBlank() ? "Promote {warp}" : title;
+    }
+
+    public List<Integer> promoteTierSlots(int inventorySize) {
+        List<Integer> slots = new ArrayList<>();
+        if (config == null) {
+            return slots;
+        }
+        for (int slot : config.getIntegerList("promote-gui.tier-slots")) {
+            if (slot >= 0 && slot < inventorySize && !slots.contains(slot)) {
+                slots.add(slot);
+            }
+        }
+        return slots;
+    }
+
+    public ItemSpec promoteTierItem() {
+        return itemSpec("promote-gui.tier-item", "GOLD_BLOCK");
+    }
+
+    private ItemSpec itemSpec(String path, String fallback) {
+        if (config == null) {
+            return new ItemSpec(fallback, " ", List.of(), 0, false);
+        }
+        ConfigurationSection section = config.getConfigurationSection(path);
+        if (section == null) {
+            return new ItemSpec(fallback, " ", List.of(), 0, false);
+        }
+        return new ItemSpec(
+                section.getString("material", fallback),
+                section.getString("name", " "),
+                section.getStringList("lore"),
+                section.getInt("custom-model-data", 0),
+                section.getBoolean("glow", false)
+        );
     }
 
     private static int clamp(int value, int min, int max) {

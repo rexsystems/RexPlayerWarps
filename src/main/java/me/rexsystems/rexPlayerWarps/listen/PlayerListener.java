@@ -10,6 +10,7 @@ import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
 import org.bukkit.event.entity.EntityDamageEvent;
 import org.bukkit.event.player.PlayerCommandPreprocessEvent;
+import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.player.PlayerMoveEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 
@@ -29,7 +30,7 @@ public final class PlayerListener implements Listener {
         }
         event.setCancelled(true);
         String text = PlainTextComponentSerializer.plainText().serialize(event.message());
-        SchedulerUtils.runForPlayer(plugin, player, () -> plugin.menus().acceptSearch(player, text));
+        SchedulerUtils.runForPlayer(plugin, player, () -> plugin.menus().acceptChat(player, text));
     }
 
     @EventHandler(ignoreCancelled = true)
@@ -56,6 +57,19 @@ public final class PlayerListener implements Listener {
         if (event.getEntity() instanceof Player player) {
             plugin.teleports().damaged(player);
         }
+    }
+
+    @EventHandler
+    public void onJoin(PlayerJoinEvent event) {
+        Player player = event.getPlayer();
+        if (!plugin.settings().joinReminder()) {
+            return;
+        }
+        SchedulerUtils.runForPlayerLater(plugin, player, () -> {
+            if (player.isOnline()) {
+                plugin.actions().joinReminder(player);
+            }
+        }, plugin.settings().joinReminderDelayTicks());
     }
 
     @EventHandler

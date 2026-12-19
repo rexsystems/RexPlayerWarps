@@ -2,6 +2,7 @@ package me.rexsystems.rexPlayerWarps.storage;
 
 import me.rexsystems.rexPlayerWarps.logic.RatingBook;
 import me.rexsystems.rexPlayerWarps.model.WarpRecord;
+import me.rexsystems.rexPlayerWarps.model.WarpReport;
 import me.rexsystems.rexPlayerWarps.model.WhitelistEntry;
 
 import java.util.ArrayList;
@@ -18,6 +19,7 @@ public final class StoredSnapshot {
     private final Map<Long, Set<UUID>> favorites = new HashMap<>();
     private final Map<Long, List<WhitelistEntry>> whitelist = new HashMap<>();
     private final Map<UUID, Map<Long, Long>> recent = new HashMap<>();
+    private final List<WarpReport> reports = new ArrayList<>();
 
     public List<WarpRecord> warps() {
         return warps;
@@ -37,5 +39,9 @@ public final class StoredSnapshot {
 
     public Map<UUID, Map<Long, Long>> recent() {
         return recent;
+    }
+
+    public List<WarpReport> reports() {
+        return reports;
     }
 }

@@ -4,14 +4,26 @@ import me.rexsystems.rexPlayerWarps.config.PluginConfig;
 import me.rexsystems.rexPlayerWarps.model.WarpRecord;
 import org.bukkit.entity.Player;
 
+import java.util.UUID;
+
 public final class WarpRules {
+
+    /** Owner id stored on server warps. No player has it. */
+    public static final UUID SERVER_OWNER = new UUID(0L, 0L);
 
     private WarpRules() {
     }
 
+    public static boolean owns(Player player, WarpRecord warp) {
+        return !warp.serverWarp() && warp.ownerId().equals(player.getUniqueId());
+    }
+
     public static boolean canSee(Player player, WarpRecord warp, WarpCache cache, PluginConfig settings) {
-        boolean owner = warp.ownerId().equals(player.getUniqueId());
+        boolean owner = owns(player, warp);
         boolean admin = player.hasPermission("rexplayerwarps.admin");
+        if (warp.locked() && !owner && !admin) {
+            return false;
+        }
         if (!settings.worldAllowed(warp.world()) && !owner && !admin) {
             return false;
         }
@@ -25,18 +37,27 @@ public final class WarpRules {
         if (!settings.worldAllowed(warp.world())) {
             return false;
         }
-        if (player.hasPermission("rexplayerwarps.admin") || warp.ownerId().equals(player.getUniqueId())) {
+        if (player.hasPermission("rexplayerwarps.admin")) {
+            return true;
+        }
+        if (warp.locked()) {
+            return false;
+        }
+        if (owns(player, warp)) {
             return true;
         }
         return allowed(player, warp, cache);
     }
 
     public static boolean canEdit(Player player, WarpRecord warp) {
-        return warp.ownerId().equals(player.getUniqueId()) || player.hasPermission("rexplayerwarps.admin");
+        return owns(player, warp) || player.hasPermission("rexplayerwarps.admin");
     }
 
     public static long priceFor(Player player, WarpRecord warp, PluginConfig settings) {
-        if (!settings.ownerPays() && warp.ownerId().equals(player.getUniqueId())) {
+        if (player.hasPermission("rexplayerwarps.bypass.price")) {
+            return 0L;
+        }
+        if (!settings.ownerPays() && owns(player, warp)) {
             return 0L;
         }
         return Math.max(0L, warp.priceCents());

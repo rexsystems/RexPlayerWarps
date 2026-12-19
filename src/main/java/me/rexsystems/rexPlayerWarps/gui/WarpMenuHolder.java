@@ -8,9 +8,36 @@ import java.util.Map;
 
 public final class WarpMenuHolder implements InventoryHolder {
 
+    public enum Kind {
+        BROWSER,
+        MANAGE,
+        EDIT,
+        PROMOTE
+    }
+
+    private final Kind kind;
+    private final long context;
     private Inventory inventory;
     private final Map<Integer, Long> warps = new HashMap<>();
     private final Map<Integer, String> buttons = new HashMap<>();
+
+    public WarpMenuHolder() {
+        this(Kind.BROWSER, 0L);
+    }
+
+    public WarpMenuHolder(Kind kind, long context) {
+        this.kind = kind;
+        this.context = context;
+    }
+
+    public Kind kind() {
+        return kind;
+    }
+
+    /** The warp an edit or promote menu is about. 0 for the browser and the list of own warps. */
+    public long context() {
+        return context;
+    }
 
     public void inventory(Inventory inventory) {
         this.inventory = inventory;
