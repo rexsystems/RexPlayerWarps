@@ -1,6 +1,8 @@
+<p align="center"><img src=".github/icon.png" width="128" alt="RexPlayerWarps"></p>
+
 # RexPlayerWarps
 
-Player warps for Paper, Purpur, and Folia. A player creates a warp at their feet, other players pay to visit, and the price sits in that warp's bank until the owner collects it.
+Player warps for Paper, Purpur, and Folia. A player creates a warp at their feet, other players pay to visit, and the price sits in that warp's bank until the owner collects it. Owners can pay to promote a warp to the top of the menu, and staff get locks, reports and cleanup tools.
 
 <p>
   <img src="https://img.shields.io/badge/Minecraft-1.21%2B-62B47A?style=for-the-badge" alt="Minecraft 1.21+">
@@ -9,14 +11,22 @@ Player warps for Paper, Purpur, and Folia. A player creates a warp at their feet
 
 ## Features
 
+- **Paid promotions:** owners pay to put a warp at the top of the menu for a set time. Tiers, a cap on running promotions, a cap on time bought ahead, glow, and a server announcement are all in the config
+- **Editor menu:** `/pwarp my` lists your warps. Change the icon from the item in your hand, type a new description, price or name, cycle access and category, move the warp, collect the bank, promote, or delete, all from the menu
+- **Fast travel:** `/pwarp <name>` or `/pwarp go <name>` teleports straight there
 - Create a warp with a name, description, icon, category, price, and access: public, private, or whitelist
 - Menu search by warp name or owner name, plus recent visits and favorites
-- Sort cycle from `sorts` in `config.yml`, in the order written there
-- One rating per player, from 1 to 5. Rating again updates that same rating
-- Visitors pay when the teleport delay finishes. The warp stores the money, including while the owner is offline
+- Sort cycle from `sorts` in `config.yml`. Promoted warps come first, then server warps
+- **Fair numbers:** repeat visits by one player inside a window do not count, owners cannot rate their own warp, and a player has to visit before rating
+- Visitors pay when the teleport delay finishes. The warp stores the money, including while the owner is offline. Owners get a message on each visit and a reminder on join
+- Teleport cooldown, plus bypass permissions for cooldown, delay, fees and prices
+- Fees for creating, renaming and moving warps
+- Rename, move, and transfer a warp with its bank to another player
+- **Staff tools:** server warps, locks with a reason, player reports with instant staff alerts, warp info, and a purge for warps of players who left. All but server warps work from the console
 - Unsafe spots and prices ask for a second click. Moving, damage, or quitting during the delay cancels without taking money
 - If the teleport fails after payment, the visitor is refunded
-- SQLite by default, MySQL optional. Database work runs off the region thread
+- SQLite by default, MySQL optional. Database work runs off the region thread. Upgrading from 1.0 keeps every warp
+- PlaceholderAPI leaderboards: most visited, best rated, most favorited, and newest warps
 - Warp limit is the highest `rexplayerwarps.warps.<n>` the player has
 
 ## Requirements
@@ -39,19 +49,23 @@ Grant a warp limit, for example `rexplayerwarps.warps.3`, or players with `rexpl
 
 | Command | Permission |
 |---|---|
-| `/rexplayerwarps help` | everyone |
-| `/rexplayerwarps open [search]` | `rexplayerwarps.use` |
-| `/rexplayerwarps list` | `rexplayerwarps.use` |
-| `/rexplayerwarps create <name>` | `rexplayerwarps.create` and a `rexplayerwarps.warps.<n>` node |
-| `/rexplayerwarps set <name> <field> <value>` | owner, or `rexplayerwarps.admin` |
-| `/rexplayerwarps delete <name>` | owner, or `rexplayerwarps.admin` |
-| `/rexplayerwarps favorite <name>` | `rexplayerwarps.use` |
-| `/rexplayerwarps rate <name> <1-5>` | `rexplayerwarps.use` |
-| `/rexplayerwarps collect <name>` | owner |
-| `/rexplayerwarps whitelist <name> <add\|remove\|list> [player]` | owner, or `rexplayerwarps.admin` |
-| `/rexplayerwarps reload` | `rexplayerwarps.reload` |
+| `/pwarp` | `rexplayerwarps.use` |
+| `/pwarp <name>`, `/pwarp go <name>` | `rexplayerwarps.use` |
+| `/pwarp create <name>` | `rexplayerwarps.create` and a `rexplayerwarps.warps.<n>` node |
+| `/pwarp my`, `/pwarp edit <name>` | owner, or `rexplayerwarps.admin` |
+| `/pwarp set <name> <field> [value]` | owner, or `rexplayerwarps.admin` |
+| `/pwarp rename <name> <new>`, `/pwarp move <name>` | owner, or `rexplayerwarps.admin` |
+| `/pwarp transfer <name> <player>` | owner, or `rexplayerwarps.admin` |
+| `/pwarp delete <name>` | owner, or `rexplayerwarps.admin` |
+| `/pwarp promote [name] [time]` | `rexplayerwarps.promote` |
+| `/pwarp collect [name\|all]` | owner |
+| `/pwarp favorite <name>`, `/pwarp rate <name> <1-5>` | `rexplayerwarps.use` |
+| `/pwarp whitelist <name> <add\|remove\|list> [player]` | owner, or `rexplayerwarps.admin` |
+| `/pwarp report <name> <reason>` | `rexplayerwarps.report` |
+| `/pwarp admin <server\|lock\|unlock\|reports\|dismiss\|clearreports\|info\|unpromote\|purge>` | `rexplayerwarps.admin` |
+| `/pwarp reload` | `rexplayerwarps.reload` |
 
-Aliases: `/rpwarp`, `/pwarp`
+`/pwarp` is short for `/rexplayerwarps`. `/rpwarp` works too.
 
 ## Documentation
 

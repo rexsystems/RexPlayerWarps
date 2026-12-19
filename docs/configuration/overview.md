@@ -44,8 +44,28 @@ sidebar:
 | `teleport.owner-pays` | When false, the owner does not pay and the bank is not credited |
 | `teleport.price-confirm` | Second click when the price is above 0 |
 | `teleport.confirm-seconds` | How long that second click stays valid |
+| `teleport.cooldown-seconds` | Wait between two warp teleports. `rexplayerwarps.bypass.cooldown` skips it |
 
 A reload does not cancel a delay that has already started. That visit keeps the price and the economy it started with.
+
+## Visits, ratings, and fees
+
+| Key | Role |
+|---|---|
+| `commands.name-shortcut` | `/pwarp <name>` teleports when the name is not a subcommand |
+| `visits.repeat-window-minutes` | Repeat visits by one player inside this window do not add to the count. `0` counts all |
+| `visits.count-owner` | Whether owners count their own visits |
+| `visits.notify-owner` | Message the online owner when someone visits |
+| `ratings.require-visit` | A player has to visit before rating |
+| `ratings.owner-can-rate` | Whether owners can rate their own warp |
+| `costs.create`, `costs.rename`, `costs.move` | Fees for owners. Staff editing someone else's warp never pay |
+| `join-reminder.enabled`, `join-reminder.delay-ticks` | Tell players on join that money is waiting in their banks |
+
+`promotions`, `server-warps`, `reports`, and `moderation` are described in [Promotions](/rexplayerwarps/guides/promotions/) and [Moderation](/rexplayerwarps/guides/moderation/).
+
+## Upgrading from 1.0
+
+Nothing to do. On the first start of 1.1 the database gets three new columns and a `reports` table, and `config.yml` gets the new keys. `messages.help` and `messages.warp-lore` are replaced only if you never changed them. If you did, add `{status}` to your `warp-lore` to show promoted, server, and locked warps.
 
 ## Economy
 

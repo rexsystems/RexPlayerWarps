@@ -15,6 +15,8 @@ export const rexplayerwarps = {
       label: "Guides",
       items: [
         { label: "Warps", slug: `${root}/guides/warps` },
+        { label: "Promotions", slug: `${root}/guides/promotions` },
+        { label: "Moderation", slug: `${root}/guides/moderation` },
       ],
     },
     {
