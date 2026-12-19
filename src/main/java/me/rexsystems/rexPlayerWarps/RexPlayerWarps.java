@@ -37,6 +37,7 @@ public final class RexPlayerWarps extends JavaPlugin {
     private PluginConfig settings;
     private Categories categories;
     private SqlWarpStorage storage;
+    private volatile boolean storageFailed;
     private WarpCache cache;
     private WarpEconomy economy = new MissingEconomy();
     private Texts texts;
@@ -91,7 +92,8 @@ public final class RexPlayerWarps extends JavaPlugin {
                     getLogger().info("Storage ready (" + settings.storageType() + ").");
                 });
             } catch (Exception failure) {
-                getLogger().log(Level.SEVERE, "Storage failed", failure);
+                storageFailed = true;
+                getLogger().log(Level.SEVERE, "Storage failed. Warps stay unavailable until this is fixed and the server restarts.", failure);
             }
         });
         Metrics metrics = new Metrics(this, BSTATS_PLUGIN_ID);
@@ -115,6 +117,10 @@ public final class RexPlayerWarps extends JavaPlugin {
         if (storage != null) {
             storage.close();
         }
+    }
+
+    public boolean storageFailed() {
+        return storageFailed;
     }
 
     public void reloadPlugin() {

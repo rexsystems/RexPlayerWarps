@@ -23,6 +23,9 @@ public final class Texts {
     }
 
     public void send(CommandSender sender, String key, Map<String, String> extra) {
+        if ("storage-starting".equals(key) && plugin.storageFailed()) {
+            key = "storage-failed";
+        }
         String raw = plugin.settings().text("messages." + key);
         MessageService.send(sender, raw, placeholders(sender, extra));
     }

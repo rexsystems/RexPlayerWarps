@@ -542,6 +542,7 @@ messages:
   no-permission: "{prefix}<red>You cannot do that."
   players-only: "{prefix}<red>Only a player can do that."
   storage-starting: "{prefix}<red>Warps are still loading."
+  storage-failed: "{prefix}<red>Warps could not load. An admin can find the error in the console."
   reloaded: "{prefix}<green>Reloaded."
   usage: "{prefix}<gray>Try <yellow>/rexplayerwarps help"
   created: "{prefix}<green>Created <white>{warp}<green> at your feet."

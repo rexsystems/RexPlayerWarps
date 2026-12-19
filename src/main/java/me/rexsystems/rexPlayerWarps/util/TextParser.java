@@ -16,6 +16,8 @@ public final class TextParser {
     private static final Pattern HEX_AMP = Pattern.compile("&#([A-Fa-f0-9]{6})");
     private static final Pattern HEX_HASH = Pattern.compile("(?<![<:])#([A-Fa-f0-9]{6})");
 
+    private static final java.util.Set<String> TRUSTED_KEYS = java.util.Set.of("prefix");
+
     private TextParser() {
     }
 
@@ -29,7 +31,8 @@ public final class TextParser {
             if (key == null || key.isEmpty()) {
                 continue;
             }
-            String replacement = escapeValue(entry.getValue());
+            // The prefix comes from the config and carries its own colors; everything else may be typed by players.
+            String replacement = TRUSTED_KEYS.contains(key) ? nullToEmpty(entry.getValue()) : escapeValue(entry.getValue());
             value = value.replace("{" + key + "}", replacement);
             value = value.replace("%" + key + "%", replacement);
         }
@@ -46,6 +49,10 @@ public final class TextParser {
         } catch (Exception ignored) {
             return LEGACY.deserialize(input.replace('§', '&'));
         }
+    }
+
+    private static String nullToEmpty(String value) {
+        return value == null ? "" : value;
     }
 
     public static String escapeValue(String value) {
