@@ -1,0 +1,26 @@
+{
+  "name": "RexPlayerWarps",
+  "repo": "rexsystems/RexPlayerWarps",
+  "description": "Player warps with ratings, a warp bank, paid promotions, an editor menu and staff tools",
+  "category": "gameplay",
+  "keywords": [
+    "pwarps",
+    "warps",
+    "teleport",
+    "playerwarps"
+  ],
+  "tags": [
+    "SUPPORTS_FOLIA"
+  ],
+  "files": [
+    {
+      "glob": "target/*.jar",
+      "platforms": [
+        "PAPER"
+      ]
+    }
+  ],
+  "min_versions": {
+    "PAPER": "1.21"
+  }
+}
